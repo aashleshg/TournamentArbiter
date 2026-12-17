@@ -13,7 +13,12 @@ if not defined MYSQL_JAR (
 if exist out rmdir /s /q out
 mkdir out
 
-dir /s /b src\main\java\*.java src\test\java\*.java > sources.txt
+if exist sources.txt del sources.txt
+for /f "delims=" %%f in ('dir /s /b src\main\java\*.java src\test\java\*.java') do (
+    set "p=%%f"
+    set "p=!p:\=/!"
+    echo "!p!">> sources.txt
+)
 javac -encoding UTF-8 -d out -cp "%MYSQL_JAR%" @sources.txt
 set "ERR=%ERRORLEVEL%"
 del sources.txt
