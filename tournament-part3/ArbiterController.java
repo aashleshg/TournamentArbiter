@@ -90,12 +90,14 @@ public class ArbiterController {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Give the tournament a name.");
         }
+        requirePlainText(name);
         if (names.size() < 2) {
             throw new IllegalArgumentException("Add at least 2 players.");
         }
         Set<String> seen = new HashSet<>();
         for (String n : names) {
             if (n.isBlank()) throw new IllegalArgumentException("Every player needs a name.");
+            requirePlainText(n);
             if (!seen.add(n.trim().toLowerCase())) {
                 throw new IllegalArgumentException("\"" + n.trim() + "\" is entered twice. Player names must be unique.");
             }
@@ -221,6 +223,8 @@ public class ArbiterController {
     /** Rebuilds a tournament from MySQL with the team's reload service. */
     public Tournament open(int id) {
         Tournament t = persistence.reloadTournament(id);
+        requirePlainText(t.getName());
+        t.getParticipants().forEach(p -> requirePlainText(p.getName()));
         resetIds();
         tournament = t;
         tournamentDbId = id;
@@ -360,6 +364,16 @@ public class ArbiterController {
             }
         } catch (SQLException e) {
             throw new PersistenceException("SAVE", "Tournament#" + tournamentDbId, e);
+        }
+    }
+
+    /**
+     * Swing renders label text that starts with "<html>" as a web page (it can even load remote images),
+     * so a name containing it is refused, both when typed in and when read back from MySQL.
+     */
+    private static void requirePlainText(String name) {
+        if (name.toLowerCase(Locale.ROOT).contains("<html>")) {
+            throw new IllegalArgumentException("Names cannot contain HTML tags.");
         }
     }
 
