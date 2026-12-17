@@ -21,4 +21,17 @@
             <version>8.4.0</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>tournament.ui.ArbiterApp</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
