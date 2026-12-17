@@ -18,6 +18,7 @@ import tournament.model.Scoring;
 import tournament.model.Tournament;
 import tournament.tiebreaker.BuchholzTieBreaker;
 import tournament.tiebreaker.PointsDiffTieBreaker;
+import tournament.tiebreaker.SonnebornBergerTieBreaker;
 import tournament.tiebreaker.TieBreaker;
 
 import java.sql.Connection;
@@ -276,6 +277,11 @@ public class ArbiterController {
         return tournament.opponentsOf(p).stream().mapToDouble(tournament::pointsOf).sum();
     }
 
+    /** Sonneborn-Berger = sum of defeated opponents' scores + 0.5 * drawn opponents' scores. */
+    public double sonnebornBerger(Participant p) {
+        return SonnebornBergerTieBreaker.sonnebornBerger(p, tournament);
+    }
+
     /** Points diff = points scored minus points conceded in real games (byes not counted). */
     public double pointsDiff(Participant p) {
         return tournament.matchesOf(p).stream()
@@ -300,6 +306,7 @@ public class ArbiterController {
     public double tieBreakValue(Participant p) {
         for (TieBreaker tb : tournament.getTieBreakers()) {
             if (tb instanceof BuchholzTieBreaker) return buchholz(p);
+            if (tb instanceof SonnebornBergerTieBreaker) return sonnebornBerger(p);
             if (tb instanceof PointsDiffTieBreaker) return pointsDiff(p);
         }
         return 0.0;

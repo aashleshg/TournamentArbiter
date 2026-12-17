@@ -8,6 +8,7 @@ import tournament.model.Tournament;
 import tournament.tiebreaker.BuchholzTieBreaker;
 import tournament.tiebreaker.HeadToHeadTieBreaker;
 import tournament.tiebreaker.PointsDiffTieBreaker;
+import tournament.tiebreaker.SonnebornBergerTieBreaker;
 import tournament.tiebreaker.TieBreaker;
 
 import java.sql.Connection;
@@ -134,14 +135,21 @@ public class TournamentDao {
     }
 
     public boolean delete(Connection conn, int id) {
-        String sql = "DELETE FROM tournaments WHERE id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new PersistenceException("DELETE", "Tournament#" + id, e);
+    String sql = "DELETE FROM tournaments WHERE id = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setInt(1, id);
+        boolean deleted = ps.executeUpdate() > 0;
+
+        if (deleted) {
+            try (Statement st = conn.createStatement()) {
+                st.execute("ALTER TABLE tournaments AUTO_INCREMENT = 1");
+            }
         }
+        return deleted;
+    } catch (SQLException e) {
+        throw new PersistenceException("DELETE", "Tournament#" + id, e);
     }
+}
 
     private void bindTournament(PreparedStatement ps, Tournament tournament) throws SQLException {
         TournamentFormat format = tournament.getFormat();
@@ -197,6 +205,7 @@ public class TournamentDao {
 
     private String encodeTieBreaker(TieBreaker tb) {
         if (tb instanceof BuchholzTieBreaker) return "BUCHHOLZ";
+        if (tb instanceof SonnebornBergerTieBreaker) return "SONNEBORN_BERGER";
         if (tb instanceof HeadToHeadTieBreaker) return "HEAD_TO_HEAD";
         if (tb instanceof PointsDiffTieBreaker) return "POINTS_DIFF";
         return tb.getClass().getSimpleName();
@@ -211,6 +220,9 @@ public class TournamentDao {
             switch (token.trim()) {
                 case "BUCHHOLZ":
                     list.add(new BuchholzTieBreaker());
+                    break;
+                case "SONNEBORN_BERGER":
+                    list.add(new SonnebornBergerTieBreaker());
                     break;
                 case "HEAD_TO_HEAD":
                     list.add(new HeadToHeadTieBreaker());

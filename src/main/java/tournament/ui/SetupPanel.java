@@ -3,6 +3,7 @@ package tournament.ui;
 import tournament.tiebreaker.BuchholzTieBreaker;
 import tournament.tiebreaker.HeadToHeadTieBreaker;
 import tournament.tiebreaker.PointsDiffTieBreaker;
+import tournament.tiebreaker.SonnebornBergerTieBreaker;
 import tournament.tiebreaker.TieBreaker;
 
 import javax.swing.*;
@@ -19,7 +20,7 @@ import java.util.List;
 public class SetupPanel extends JPanel {
 
     private static final String[] FORMATS = {"Swiss", "Round Robin", "Knockout"};
-    private static final String[] TIE_BREAKERS = {"Buchholz", "Head-to-Head", "Points Diff", "(none)"};
+    private static final String[] TIE_BREAKERS = {"Buchholz", "Sonneborn-Berger", "Head-to-Head", "Points Diff", "(none)"};
     private static final String[][] SAMPLE = {
             {"Arjun Rao", "1850"}, {"Bella Kim", "1790"}, {"Chen Wei", "1790"},
             {"Diego Silva", "1720"}, {"Esha Patel", "1680"}, {"Farah Ali", "1655"},
@@ -112,9 +113,10 @@ public class SetupPanel extends JPanel {
         c.gridy = row++; c.insets = new Insets(0, 0, 0, 0); form.add(roundsSpinner, c);
         c.gridy = row++; c.insets = new Insets(12, 0, 0, 0); form.add(Theme.caption("Tie-breakers, in order"), c);
         c.insets = new Insets(0, 0, 4, 0);
+        String[] defaults = {"Buchholz", "Head-to-Head", "Points Diff"};
         for (int i = 0; i < 3; i++) {
             JComboBox<String> box = Theme.field(new JComboBox<>(TIE_BREAKERS));
-            box.setSelectedIndex(i);
+            box.setSelectedItem(defaults[i]);
             tieBreakBoxes.add(box);
             JPanel line = new JPanel(new BorderLayout(8, 0));
             line.setOpaque(false);
@@ -130,7 +132,15 @@ public class SetupPanel extends JPanel {
                 + "<br>Seeds follow rating and lock at the start.</html>", Theme.body(13f), Theme.MUTED);
         c.gridy = row; c.weighty = 0; form.add(rule, c);
 
-        formatBox.addActionListener(e -> roundsSpinner.setEnabled("Swiss".equals(formatBox.getSelectedItem())));
+        formatBox.addActionListener(e -> {
+            String fmt = (String) formatBox.getSelectedItem();
+            roundsSpinner.setEnabled("Swiss".equals(fmt));
+            if ("Round Robin".equals(fmt)) {
+                tieBreakBoxes.get(0).setSelectedItem("Sonneborn-Berger");
+            } else if ("Swiss".equals(fmt)) {
+                tieBreakBoxes.get(0).setSelectedItem("Buchholz");
+            }
+        });
         card.add(form, BorderLayout.CENTER);
         return card;
     }
@@ -271,6 +281,7 @@ public class SetupPanel extends JPanel {
             used.add(s);
             switch (s) {
                 case "Buchholz" -> list.add(new BuchholzTieBreaker());
+                case "Sonneborn-Berger" -> list.add(new SonnebornBergerTieBreaker());
                 case "Head-to-Head" -> list.add(new HeadToHeadTieBreaker());
                 case "Points Diff" -> list.add(new PointsDiffTieBreaker());
             }

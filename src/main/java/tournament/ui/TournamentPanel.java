@@ -10,6 +10,7 @@ import tournament.model.Round;
 import tournament.model.Tournament;
 import tournament.tiebreaker.BuchholzTieBreaker;
 import tournament.tiebreaker.HeadToHeadTieBreaker;
+import tournament.tiebreaker.SonnebornBergerTieBreaker;
 import tournament.tiebreaker.TieBreaker;
 
 import javax.swing.*;
@@ -222,7 +223,9 @@ public class TournamentPanel extends JPanel {
 
         // standings
         standingsModel.reload();
-        tieBreakNote.setText("Points first, then " + tieBreakText(t).toLowerCase() + ".  SD = seed, BUCH = Buchholz.");
+        boolean useSb = useSonnebornBerger(t);
+        tieBreakNote.setText("Points first, then " + tieBreakText(t).toLowerCase() + ".  SD = seed, "
+                + (useSb ? "SB = Sonneborn-Berger." : "BUCH = Buchholz."));
 
         // current round + history
         buildCurrentRound(current);
@@ -264,8 +267,14 @@ public class TournamentPanel extends JPanel {
 
     private String tieBreakName(TieBreaker tb) {
         if (tb instanceof BuchholzTieBreaker) return "BUCHHOLZ";
+        if (tb instanceof SonnebornBergerTieBreaker) return "SONNEBORN-BERGER";
         if (tb instanceof HeadToHeadTieBreaker) return "HEAD-TO-HEAD";
         return "POINTS DIFF";
+    }
+
+    private boolean useSonnebornBerger(Tournament t) {
+        return t.getFormat() instanceof RoundRobinFormat
+                || t.getTieBreakers().stream().anyMatch(tb -> tb instanceof SonnebornBergerTieBreaker);
     }
 
     // ----------------------------------------------------------- current round
@@ -466,9 +475,18 @@ public class TournamentPanel extends JPanel {
     private class StandingsModel extends AbstractTableModel {
         private final String[] cols = {"Pos", "Player", "Sd", "Rtg", "Pts", "W-D-L", "Buch", "Diff", "Status"};
         private List<Participant> rows = new ArrayList<>();
+        private boolean showSb;
 
         void reload() {
-            rows = controller.getTournament().standings();
+            Tournament t = controller.getTournament();
+            boolean nextSb = useSonnebornBerger(t);
+            rows = t.standings();
+            if (nextSb != showSb) {
+                showSb = nextSb;
+                cols[6] = showSb ? "SB" : "Buch";
+                standingsTable.getColumnModel().getColumn(6).setHeaderValue(cols[6]);
+                standingsTable.getTableHeader().repaint();
+            }
             fireTableDataChanged();
         }
 
@@ -489,7 +507,7 @@ public class TournamentPanel extends JPanel {
                 case 3: return p.getRating();
                 case 4: return Theme.num(t.pointsOf(p));
                 case 5: return controller.record(p);
-                case 6: return Theme.num(controller.buchholz(p));
+                case 6: return Theme.num(showSb ? controller.sonnebornBerger(p) : controller.buchholz(p));
                 case 7: double d = controller.pointsDiff(p); return (d > 0 ? "+" : "") + Theme.num(d);
                 default: return status(p);
             }
