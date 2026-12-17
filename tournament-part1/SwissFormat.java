@@ -18,6 +18,10 @@ public class SwissFormat extends TournamentFormat {
         this.totalRounds = totalRounds;
     }
 
+    public int getTotalRounds() {
+        return totalRounds;
+    }
+
     @Override
     public boolean isFinished(Tournament t) {
         return t.roundCount() >= totalRounds;

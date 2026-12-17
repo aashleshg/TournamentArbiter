@@ -62,6 +62,18 @@ public class Tournament {
         return format.isFinished(this);
     }
 
+    public boolean isStarted() { return started; }
+    public TournamentFormat getFormat() { return format; }
+    public List<TieBreaker> getTieBreakers() { return tieBreakers; }
+
+    /** Restores a persisted round when reloading a tournament from storage. */
+    public void restoreRound(Round round) {
+        if (!started) {
+            throw new IllegalStateException("Call start() before restoring rounds");
+        }
+        rounds.add(round);
+    }
+
     public String getName() { return name; }
 
     public List<Participant> getParticipants() {
